@@ -17,7 +17,10 @@ extract_all(
 )
 }
 \arguments{
-\item{dataset_name}{Short label for the dataset (e.g. "EH30", "EstBB").}
+\item{dataset_name}{Short label for the dataset (e.g. "EH30", "EstBB").
+It becomes a folder name, so only the letters a-z and A-Z, digits, space,
+\code{.}, \code{_} and \code{-} are allowed (e.g. "Parnu_haigla"). The
+database itself may contain any characters, only this name is limited.}
 
 \item{db}{Either a DuckDB file path (string) or an existing connection
 list from \code{syrona_connect} / \code{syrona_connect_pg}.}

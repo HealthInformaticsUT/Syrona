@@ -13,9 +13,10 @@ compare_all(
 )
 }
 \arguments{
-\item{d1_name}{Name of dataset 1 (reference).}
+\item{d1_name}{Name of dataset 1 (reference). Same rules as
+\code{dataset_name} in \code{\link{extract_all}}.}
 
-\item{d2_name}{Name of dataset 2 (comparison).}
+\item{d2_name}{Name of dataset 2 (comparison). Same rules as \code{d1_name}.}
 
 \item{domains}{Character vector of domains to compare.}
 

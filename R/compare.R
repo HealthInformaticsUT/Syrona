@@ -342,8 +342,9 @@ compare_domain <- function(d1, d2, prev_table, domain_label) {
 #' Loads both datasets, runs the 4-step comparison for each domain present
 #' in both, and optionally saves to CSV.
 #'
-#' @param d1_name Name of dataset 1 (reference).
-#' @param d2_name Name of dataset 2 (comparison).
+#' @param d1_name Name of dataset 1 (reference). Same rules as
+#'   \code{dataset_name} in \code{\link{extract_all}}.
+#' @param d2_name Name of dataset 2 (comparison). Same rules as \code{d1_name}.
 #' @param domains Character vector of domains to compare.
 #' @param save If \code{TRUE} (default), saves CSV to
 #'   \code{data/comparisons/<d1_name>_vs_<d2_name>/} under
@@ -374,6 +375,8 @@ compare_domain <- function(d1, d2, prev_table, domain_label) {
 compare_all <- function(d1_name, d2_name,
                         domains = c("conditions", "procedures", "drugs"),
                         save = TRUE, overwrite = FALSE) {
+  .check_dataset_name(d1_name, "d1_name")
+  .check_dataset_name(d2_name, "d2_name")
   domains <- match.arg(domains, c("conditions", "procedures", "drugs"), several.ok = TRUE)
   if (save && !isTRUE(overwrite) && length(.existing_comparison_files(d1_name, d2_name)) > 0) {
     cli::cli_abort(c(

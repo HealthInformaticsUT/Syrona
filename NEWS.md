@@ -6,6 +6,7 @@
 * `insert_cohort()`, `create_caresite_cohort()` and `delete_cohort()` are removed. Use a cohort in the database, or `extract_all(care_site_id = )`.
 * A cohort is read only where you name it (`cohort_schema`, `cohort_table`), and a cohort with overlapping entries is refused.
 * A saved dataset or comparison is only replaced with `overwrite = TRUE`.
+* A dataset name in `extract_all()` and `compare_all()` must be a single folder name, so nothing is saved outside `data_dir`. Only the letters a-z and A-Z, digits, space, `.`, `_` and `-` are allowed (for example `Parnu_haigla`, not `Pärnu haigla`). Names made only of dots, and names starting or ending with a space, are refused. The database itself may contain any characters.
 
 ## New
 

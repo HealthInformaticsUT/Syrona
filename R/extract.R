@@ -1196,6 +1196,23 @@ apply_k_anonymity <- function(tables, k = K_ANONYMITY) {
   readr::read_csv(file, col_types = types, progress = FALSE)
 }
 
+# A dataset name becomes one folder under data_dir. Only ASCII letters, digits,
+# space, ".", "_" and "-" are allowed, so the name cannot point to another
+# folder and the folder keeps its name when copied between operating systems.
+# A name made only of dots, or with a space at the start or end, is refused.
+.check_dataset_name <- function(name, arg = "dataset_name") {
+  if (!is.character(name) || length(name) != 1 || is.na(name) ||
+      !grepl("^[A-Za-z0-9 ._-]+$", name, perl = TRUE) ||
+      grepl("^\\.+$", name) || !identical(name, trimws(name))) {
+    cli::cli_abort(c(
+      "{.arg {arg}} must be a single folder name, not {.val {name}}.",
+      "i" = "Use only the letters a-z and A-Z, digits, space, {.code .}, {.code _} and {.code -}, for example {.val Parnu_haigla}.",
+      "i" = "A name made only of dots, or with a space at the start or end, is not allowed."
+    ), call = NULL)
+  }
+  invisible(name)
+}
+
 # Folder of a saved dataset
 .dataset_dir <- function(dataset_name) {
   file.path(getOption("syrona.data_dir", "."), SOURCES_DIR, dataset_name)
@@ -1363,6 +1380,9 @@ list_datasets <- function() {
 #' optionally saves results to CSV.
 #'
 #' @param dataset_name Short label for the dataset (e.g. "EH30", "EstBB").
+#'   It becomes a folder name, so only the letters a-z and A-Z, digits, space,
+#'   \code{.}, \code{_} and \code{-} are allowed (e.g. "Parnu_haigla"). The
+#'   database itself may contain any characters, only this name is limited.
 #' @param db Either a DuckDB file path (string) or an existing connection
 #'   list from \code{syrona_connect} / \code{syrona_connect_pg}.
 #' @param domains Character vector of domains to extract.
@@ -1396,10 +1416,7 @@ extract_all <- function(dataset_name, db,
                         cohort_id = NULL, cohort_schema = NULL,
                         save = TRUE, care_site_id = NULL, cohort_table = NULL,
                         overwrite = FALSE) {
-  stopifnot(
-    is.character(dataset_name), length(dataset_name) == 1, nchar(dataset_name) > 0,
-    !grepl("[/\\\\]", dataset_name)
-  )
+  .check_dataset_name(dataset_name)
   domains <- match.arg(domains, c("conditions", "procedures", "drugs"), several.ok = TRUE)
 
   if (!is.null(care_site_id)) {

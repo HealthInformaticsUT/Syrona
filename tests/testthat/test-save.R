@@ -91,3 +91,62 @@ test_that("compare_all(overwrite = TRUE) replaces Syrona's files only", {
   expect_true("notes.txt" %in% files)
   expect_null(suppressMessages(load_comparison("demo_population", "demo_selected"))$drug_meta_summary)
 })
+
+# Dataset names become folder names: a name can never point outside data_dir
+bad_names <- c("", "..", ".", "...", "a/b", "a\\b", "../up", "C:name", " name", "name ", ".. ",
+               "tab\tname", "new\nline")
+# Estonian letters written as escapes, so the test file stays ASCII and runs in any locale
+non_ascii_names <- c("P\u00e4rnu", "P\u00f5lva_haigla", "Tartu \u00dclikool", "V\u00f5ru")
+
+test_that("extract_all() rejects a name that is not a single folder name, before any work", {
+  base <- new_data_dir()
+  dir.create(base, recursive = TRUE)
+  old <- options(syrona.data_dir = base)
+  on.exit({ options(old); unlink(base, recursive = TRUE) })
+  for (nm in bad_names) {
+    expect_error(extract_all(nm, db = NULL), "folder name", info = nm)
+  }
+  expect_length(list.files(base, recursive = TRUE, all.files = TRUE, no.. = TRUE), 0)
+})
+
+test_that("compare_all() rejects a name that is not a single folder name, before any work", {
+  base <- demo_data_dir()
+  old <- options(syrona.data_dir = base)
+  on.exit({ options(old); unlink(base, recursive = TRUE) })
+  files_before <- list.files(base, recursive = TRUE)
+  for (nm in bad_names) {
+    expect_error(compare_all(nm, "demo_selected"), "folder name", info = nm)
+    expect_error(compare_all("demo_population", nm), "folder name", info = nm)
+  }
+  expect_identical(list.files(base, recursive = TRUE), files_before)
+})
+
+expect_name_can_be_compared <- function(name) {
+  base <- demo_data_dir()
+  old <- options(syrona.data_dir = base)
+  on.exit({ options(old); unlink(base, recursive = TRUE) })
+  file.rename(
+    file.path(base, "data", "sources", "demo_selected"),
+    file.path(base, "data", "sources", name)
+  )
+  expect_no_error(suppressMessages(compare_all("demo_population", name, domains = "conditions")))
+  expect_true(dir.exists(file.path(base, "data", "comparisons", paste0("demo_population_vs_", name))))
+}
+
+test_that("ordinary dataset names are accepted, including spaces", {
+  for (name in c("Maitt-2025.v2", "Dataset_A", "Dataset A")) {
+    expect_name_can_be_compared(name)
+  }
+})
+
+test_that("dataset names with letters outside a-z are refused, with an ASCII example", {
+  base <- demo_data_dir()
+  old <- options(syrona.data_dir = base)
+  on.exit({ options(old); unlink(base, recursive = TRUE) })
+  files_before <- list.files(base, recursive = TRUE)
+  for (nm in non_ascii_names) {
+    expect_error(extract_all(nm, db = NULL), "Parnu_haigla", info = nm)
+    expect_error(compare_all("demo_population", nm), "folder name", info = nm)
+  }
+  expect_identical(list.files(base, recursive = TRUE), files_before)
+})
