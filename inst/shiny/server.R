@@ -254,13 +254,8 @@ function(input, output, session) {
       filter(concept_id %in% filtered_concepts(),
              !is.na(fold_diff), is.finite(fold_diff))
 
-    min_wt <- if (!is.null(input$min_weight)) as.numeric(input$min_weight) else 0
-    if (min_wt > 0) {
-      heavy_ids <- cd$concept_info |>
-        filter(pop_weight >= min_wt) |>
-        pull(concept_id)
-      summary <- summary |> filter(concept_id %in% heavy_ids)
-    }
+    heavy_ids <- filter_min_weight(cd$concept_info, input$min_weight)$concept_id
+    summary <- summary |> filter(concept_id %in% heavy_ids)
 
     switch(mode,
       "over"    = summary |> arrange(desc(fold_diff)) |> head(40) |> pull(concept_id),
@@ -325,6 +320,7 @@ function(input, output, session) {
       filter(sex %in% sex_sel) |>
       filter(age_group %in% age_sel) |>
       left_join(cd$concept_info, by = "concept_id")
+    df <- filter_min_weight(df, input$min_weight)
 
     if (isTRUE(input$sig_filter)) df <- df |> filter(sig)
 

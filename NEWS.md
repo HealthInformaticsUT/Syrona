@@ -23,6 +23,7 @@
 * The dashboard's packages are installed with Syrona.
 * `run_app()` opens the folder set with `options(syrona.data_dir = )` when no `data_dir` is given, and works as `syrona::run_app()` without `library(syrona)`. When the dashboard closes, the global environment is as it was before.
 * `syrona_connect()` asks you to update duckdb when the installed version is older than 0.9.0.
+* The dashboard's Min weight setting now filters the heatmap and the forest plot, not only the "Show top 40" ranking.
 
 # syrona 0.2.1
 

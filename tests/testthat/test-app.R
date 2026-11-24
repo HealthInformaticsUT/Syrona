@@ -209,3 +209,69 @@ test_that("the dashboard starts when syrona is loaded but not attached", {
   expect_equal(unname(result$missing_helpers), character(0))
   expect_true(result$theme_loaded)
 })
+
+test_that("filter_min_weight() keeps concepts at or above the minimum", {
+  concepts <- data.frame(concept_id = 1:5, pop_weight = c(0, 0.5, 1, 5, NA))
+
+  expect_equal(filter_min_weight(concepts, "1")$concept_id, c(3L, 4L))
+  expect_equal(filter_min_weight(concepts, 1)$concept_id, c(3L, 4L))
+  expect_equal(filter_min_weight(concepts, "5")$concept_id, 4L)
+})
+
+test_that("filter_min_weight() keeps every row when the filter is off", {
+  concepts <- data.frame(concept_id = 1:3, pop_weight = c(0, 1, NA))
+
+  expect_identical(filter_min_weight(concepts, "0"), concepts)
+  expect_identical(filter_min_weight(concepts, 0), concepts)
+  expect_identical(filter_min_weight(concepts, NULL), concepts)
+})
+
+test_that("filter_min_weight() stops when the data has no pop_weight column", {
+  expect_error(filter_min_weight(data.frame(concept_id = 1:3), "1"), "pop_weight")
+})
+
+test_that("the Min weight setting filters the dashboard rows, with and without a top button", {
+  skip_on_cran()
+
+  # Known answer: the demo gets 1,000,000 persons per dataset, so a concept's
+  # weight is its larger n_patients_total / 10,000. Of the 17 demo conditions,
+  # 10 reach 1% and two reach 5%: 437530 (5.7459%) and 319034 (10.581%).
+  result_file <- tempfile(fileext = ".rds")
+  result <- run_in_fresh_session(c(
+    "library(syrona)",
+    "base <- tempfile(); dir.create(base)",
+    "file.copy(system.file('extdata', 'demo', package = 'syrona'), base, recursive = TRUE)",
+    "demo <- file.path(base, 'demo')",
+    "options(syrona.data_dir = demo)",
+    "for (d in c('demo_population', 'demo_selected')) write.csv(",
+    "  data.frame(sex = 'F', birth_year = 1970L, patient_count = 1000000L),",
+    "  file.path(demo, 'data', 'sources', d, 'demographics.csv'), row.names = FALSE)",
+    "compare_all('demo_population', 'demo_selected')",
+    "kept <- list()",
+    "shiny::testServer(system.file('shiny', package = 'syrona'), {",
+    "  shown <- function() sort(unique(filtered_meta_ag()$concept_id))",
+    "  session$setInputs(comparison_select = 'demo_population_vs_demo_selected',",
+    "                    f_sex = c('F', 'M'), min_weight = '0')",
+    "  kept$off <<- shown()",
+    "  session$setInputs(min_weight = '1')",
+    "  kept$one <<- shown()",
+    "  session$setInputs(min_weight = '5')",
+    "  kept$five <<- shown()",
+    "  session$setInputs(rank_over = 1)",
+    "  kept$five_top <<- shown()",
+    "  session$setInputs(min_weight = '0')",
+    "  kept$off_top <<- shown()",
+    "})",
+    paste0("saveRDS(kept, ", deparse1(result_file), ")")
+  ), result_file)
+
+  ran <- length(result) > 0
+  expect_true(ran, label = attr(result, "output"))
+  if (!ran) return(invisible(NULL))
+
+  expect_length(result$off, 17)
+  expect_length(result$one, 10)
+  expect_equal(result$five, c(319034L, 437530L))
+  expect_equal(result$five_top, c(319034L, 437530L))
+  expect_length(result$off_top, 17)
+})

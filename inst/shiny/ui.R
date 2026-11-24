@@ -298,7 +298,7 @@ fluidPage(
                         "0.5%" = "0.5", "1%" = "1", "5%" = "5"),
             selected = "0", width = "80px"),
           span(class = "filter-info", "i",
-               `data-tooltip` = "Minimum population weight: max % of persons with this concept across both datasets. Filters rare concepts from ranking.")
+               `data-tooltip` = "Minimum population weight: max % of persons with this concept across both datasets. Hides rarer concepts from the heatmap, the forest plot and the top 40 ranking.")
         ),
         div(class = "rank-buttons", style = "margin-bottom: 0;",
           span(class = "rank-label", "Show top 40:"),

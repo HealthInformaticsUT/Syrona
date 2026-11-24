@@ -138,3 +138,24 @@ weight_color <- function(pct) {
   b <- lo[3, ] + t * (hi[3, ] - lo[3, ])
   grDevices::rgb(r, g, b)
 }
+
+#' Keep the concepts at or above a minimum population weight
+#'
+#' Used by the dashboard's Min weight setting, so the heatmap, the forest plot
+#' and the "Show top 40" ranking all use the same rule.
+#'
+#' @param data A data frame with a \code{pop_weight} column (\% of persons).
+#' @param min_weight Minimum weight in \%, as a number or a string such as
+#'   \code{"1"}. \code{NULL}, \code{0} or \code{"0"} keeps every row.
+#' @return The rows of \code{data} with \code{pop_weight >= min_weight}. Rows
+#'   with a missing weight are left out when the filter is on.
+#' @keywords internal
+#' @export
+filter_min_weight <- function(data, min_weight) {
+  if (!"pop_weight" %in% names(data)) {
+    cli::cli_abort("{.arg data} needs a {.field pop_weight} column.")
+  }
+  value <- if (is.null(min_weight)) 0 else as.numeric(min_weight)
+  if (is.na(value) || value <= 0) return(data)
+  data[!is.na(data$pop_weight) & data$pop_weight >= value, , drop = FALSE]
+}
