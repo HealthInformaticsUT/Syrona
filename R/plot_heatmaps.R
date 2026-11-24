@@ -1,6 +1,7 @@
 # ── Syrona Plot: Heatmap ──────────────────────────────────────────────────────
 #
-# Overview heatmap: meta_agegroups data faceted by sex x age group.
+# Overview heatmap: meta_agegroups data, one panel per sex, age group on x,
+# one row per concept_id.
 # Diverging blue-gray-orange scale, ggiraph interactive tiles.
 
 #' Build an interactive heatmap of prevalence ratios
@@ -41,35 +42,33 @@ build_heatmap <- function(data, name1, name2, scale_mode = "log2",
     data$pop_weight <- pw_lookup[as.character(data$concept_id)]
   }
 
-  # Order concept labels
-  if (!is.null(concept_order)) {
-    id_to_label <- data |> dplyr::distinct(.data$concept_id, .data$concept_label)
-    ordered_labels <- id_to_label |>
-      dplyr::mutate(pos = match(.data$concept_id, concept_order)) |>
-      dplyr::arrange(.data$pos) |>
-      dplyr::pull(.data$concept_label) |>
-      unique()
-    data$concept_label <- factor(data$concept_label, levels = ordered_labels)
+  # One row per concept_id, so two concepts with the same shortened name keep
+  # their own rows. Rows follow concept_order from the top; a concept missing
+  # from concept_order comes last. Without an order, rows are sorted by name.
+  row_ids <- if (!is.null(concept_order)) {
+    union(concept_order[concept_order %in% data$concept_id], data$concept_id)
   } else {
-    data$concept_label <- factor(data$concept_label,
-                                 levels = sort(unique(data$concept_label)))
+    unique(data$concept_id[order(as.character(data$concept_label), data$concept_id)])
   }
+  row_labels <- stats::setNames(
+    as.character(data$concept_label[match(row_ids, data$concept_id)]),
+    row_ids
+  )
+  data$concept_row <- factor(data$concept_id, levels = row_ids)
 
-  data$age_label <- paste0(substr(data$age_group, 1, 2), "..")
-  data$age_label <- factor(data$age_label,
-                           levels = paste0(substr(age_group_levels, 1, 2), ".."))
-
-  data$sex_label <- factor(
+  data$sex_label <- droplevels(factor(
     ifelse(data$sex == "F", "F", "M"),
     levels = c("F", "M")
-  )
+  ))
 
-  data$age_label <- droplevels(data$age_label)
-  data$sex_label <- droplevels(data$sex_label)
-
-  plot <- ggplot2::ggplot(data, ggplot2::aes(x = .data$age_group, y = .data$concept_label, fill = .data$log2_pr)) +
+  plot <- ggplot2::ggplot(data, ggplot2::aes(
+      x = factor(.data$age_group, levels = age_group_levels),
+      y = .data$concept_row,
+      fill = .data$log2_pr
+    )) +
+    # height < 1 leaves a thin white gap between rows, columns touch
     ggiraph::geom_tile_interactive(
-      color = NA, width = 1.25,
+      color = NA, width = 1, height = 0.84,
       ggplot2::aes(
         tooltip = paste0(
           .data$concept_name,
@@ -118,35 +117,37 @@ build_heatmap <- function(data, name1, name2, scale_mode = "log2",
       plot.title = ggtext::element_markdown(size = 12, face = "bold", hjust = 0),
       plot.subtitle = ggtext::element_markdown(size = 10, face = "plain", hjust = 0,
                                                color = COLOR_INK_MUTED),
-      axis.text.x = ggplot2::element_blank(),
+      axis.text.x.top = ggplot2::element_text(size = 7, colour = COLOR_INK_MUTED),
+      axis.text.x.bottom = ggplot2::element_text(size = 7, colour = COLOR_INK_MUTED),
       axis.ticks.x = ggplot2::element_blank(),
       axis.line.x = ggplot2::element_blank(),
-      axis.title.x = ggplot2::element_text(face = "plain", size = 7, colour = COLOR_INK_MUTED),
-      axis.text.y = ggplot2::element_blank(),
+      axis.title.x = ggplot2::element_text(face = "plain", size = 9, colour = COLOR_INK_MUTED),
+      axis.text.y.right = ggtext::element_markdown(size = 9, hjust = 0),
       axis.ticks.y = ggplot2::element_blank(),
       axis.line.y = ggplot2::element_blank(),
       axis.title.y = ggplot2::element_blank(),
-      strip.text.x = ggplot2::element_text(size = 8),
-      strip.text.y = ggtext::element_markdown(size = 9, angle = 0, hjust = 0),
+      strip.text.x = ggplot2::element_text(size = 9, face = "bold"),
+      strip.placement = "outside",
       strip.background = ggplot2::element_rect(fill = "#f0f0f0", color = "white", linewidth = 0),
       panel.spacing.y = ggplot2::unit(0, "cm"),
-      panel.spacing.x = ggplot2::unit(0, "cm"),
+      panel.spacing.x = ggplot2::unit(0.35, "cm"),
       legend.position = "bottom",
       legend.key.width = ggplot2::unit(1.5, "cm"),
       legend.key.height = ggplot2::unit(0.3, "cm"),
       legend.title = ggplot2::element_text(size = 9),
       legend.text = ggplot2::element_text(size = 8)
     ) +
+    # Age ranges at the top and the bottom, concept labels on the right
+    ggplot2::scale_x_discrete(expand = c(0, 0), drop = TRUE) +
+    ggplot2::guides(x.sec = ggplot2::guide_axis(title = NULL)) +
+    ggplot2::scale_y_discrete(limits = rev, labels = row_labels, position = "right",
+                              expand = c(0, 0)) +
     ggplot2::facet_grid(
-      rows = ggplot2::vars(.data$concept_label),
-      cols = ggplot2::vars(.data$sex_label, .data$age_label),
-      scales = "free", space = "free_y",
-      labeller = ggplot2::labeller(sex_label = ggplot2::label_value,
-                                   age_label = ggplot2::label_value,
-                                   concept_label = ggplot2::label_value)
+      cols = ggplot2::vars(.data$sex_label),
+      labeller = ggplot2::labeller(.cols = c(F = "FEMALE", M = "MALE"))
     )
 
-  n_concepts <- length(unique(data$concept_label))
+  n_concepts <- length(row_ids)
   svg_height <- n_concepts * 0.17 + 1.8
 
   ggiraph::girafe(

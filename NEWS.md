@@ -25,6 +25,7 @@
 * `syrona_connect()` asks you to update duckdb when the installed version is older than 0.9.0.
 * The dashboard's Min weight setting now filters the heatmap and the forest plot, not only the "Show top 40" ranking.
 * The dashboard's Detail title shows each concept's own vocabulary (for example RxNorm for drugs), not "SNOMED" for every code.
+* The dashboard heatmap draws much faster (150 concepts in under a second instead of about 15 seconds). It has one panel per sex with the age groups labelled, and every concept keeps its own row, also when two shortened names are identical.
 
 # syrona 0.2.1
 
