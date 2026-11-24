@@ -275,3 +275,94 @@ test_that("the Min weight setting filters the dashboard rows, with and without a
   expect_equal(result$five_top, c(319034L, 437530L))
   expect_length(result$off_top, 17)
 })
+
+test_that("format_concept_code() names the concept's own vocabulary", {
+  expect_equal(format_concept_code("60899001", "SNOMED"), "SNOMED 60899001")
+  expect_equal(format_concept_code("1991302", "RxNorm"), "RxNorm 1991302")
+  expect_equal(
+    format_concept_code("OMOP1131483", "RxNorm Extension"),
+    "RxNorm Extension OMOP1131483"
+  )
+})
+
+test_that("format_concept_code() shows the code alone when the vocabulary is unknown", {
+  expect_equal(format_concept_code("60899001", NA_character_), "60899001")
+  expect_equal(format_concept_code("60899001", ""), "60899001")
+  expect_equal(format_concept_code("60899001", NULL), "60899001")
+})
+
+# The code line of the Detail title in the real dashboard server, on the demo
+# data after `prepare` has changed the source files.
+demo_detail_titles <- function(prepare) {
+  result_file <- tempfile(fileext = ".rds")
+  run_in_fresh_session(c(
+    "library(syrona)",
+    "base <- tempfile(); dir.create(base)",
+    "file.copy(system.file('extdata', 'demo', package = 'syrona'), base, recursive = TRUE)",
+    "demo <- file.path(base, 'demo')",
+    "options(syrona.data_dir = demo)",
+    "sources <- file.path(demo, 'data', 'sources', c('demo_population', 'demo_selected'))",
+    prepare,
+    "compare_all('demo_population', 'demo_selected')",
+    "titles <- list()",
+    "shiny::testServer(system.file('shiny', package = 'syrona'), {",
+    "  title_of <- function(concept_id) {",
+    "    session$setInputs(concept_search = as.character(concept_id))",
+    "    html <- as.character(output$detail_panel$html)",
+    "    sub('.*>', '', regmatches(html, regexpr('concept-card-code[^>]*>[^<]*', html)))",
+    "  }",
+    "  session$setInputs(comparison_select = 'demo_population_vs_demo_selected',",
+    "                    f_sex = c('F', 'M'), min_weight = '0')",
+    "  titles$condition <<- title_of(319034)",
+    "  session$setInputs(domain_drug = 1)",
+    "  titles$rxnorm <<- title_of(1307046)",
+    "  titles$extension <<- title_of(1332418)",
+    "})",
+    paste0("saveRDS(titles, ", deparse1(result_file), ")")
+  ), result_file)
+}
+
+test_that("the Detail title shows each concept's vocabulary", {
+  skip_on_cran()
+
+  # Known answers from the demo files. One drug is relabelled as an RxNorm
+  # Extension concept, the vocabulary the demo does not contain.
+  titles <- demo_detail_titles(c(
+    "for (s in sources) {",
+    "  path <- file.path(s, 'drug_info.csv')",
+    "  info <- read.csv(path, colClasses = c(concept_code = 'character'))",
+    "  info$vocabulary_id[info$concept_id == 1332418] <- 'RxNorm Extension'",
+    "  info$concept_code[info$concept_id == 1332418] <- 'OMOP1131483'",
+    "  write.csv(info, path, row.names = FALSE)",
+    "}"
+  ))
+
+  ran <- length(titles) > 0
+  expect_true(ran, label = attr(titles, "output"))
+  if (!ran) return(invisible(NULL))
+
+  expect_equal(titles$condition, "SNOMED 60899001")
+  expect_equal(titles$rxnorm, "RxNorm 6918")
+  expect_equal(titles$extension, "RxNorm Extension OMOP1131483")
+})
+
+test_that("the Detail title shows the code alone for a dataset without vocabulary_id", {
+  skip_on_cran()
+
+  titles <- demo_detail_titles(c(
+    "for (s in sources) for (d in c('condition', 'procedure', 'drug')) {",
+    "  path <- file.path(s, paste0(d, '_info.csv'))",
+    "  info <- read.csv(path, colClasses = c(concept_code = 'character'))",
+    "  info$vocabulary_id <- NULL",
+    "  write.csv(info, path, row.names = FALSE)",
+    "}"
+  ))
+
+  ran <- length(titles) > 0
+  expect_true(ran, label = attr(titles, "output"))
+  if (!ran) return(invisible(NULL))
+
+  expect_equal(titles$condition, "60899001")
+  expect_equal(titles$rxnorm, "6918")
+  expect_equal(titles$extension, "17767")
+})

@@ -294,8 +294,9 @@ build_comparison_data <- function(comp_name, domain = "condition") {
   attr1 <- d1[[cfg$attr_table]]; attr2 <- d2[[cfg$attr_table]]
 
   concept_info <- bind_rows(
-    info1 |> select(concept_id, concept_name, concept_code),
-    info2 |> select(concept_id, concept_name, concept_code)
+    # vocabulary_id with any_of(): a dataset saved without the column still loads
+    info1 |> select(concept_id, concept_name, concept_code, any_of("vocabulary_id")),
+    info2 |> select(concept_id, concept_name, concept_code, any_of("vocabulary_id"))
   ) |>
     filter(concept_id %in% compared_concept_ids) |>
     distinct(concept_id, .keep_all = TRUE) |>

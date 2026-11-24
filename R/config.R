@@ -159,3 +159,22 @@ filter_min_weight <- function(data, min_weight) {
   if (is.na(value) || value <= 0) return(data)
   data[!is.na(data$pop_weight) & data$pop_weight >= value, , drop = FALSE]
 }
+
+#' Write a concept code with its vocabulary
+#'
+#' Used by the dashboard's Detail title, for example "SNOMED 60899001" or
+#' "RxNorm Extension OMOP1131483".
+#'
+#' @param concept_code Character vector of concept codes.
+#' @param vocabulary_id Character vector of OMOP \code{vocabulary_id} values,
+#'   or \code{NULL}.
+#' @return Character vector: the vocabulary and the code, or the code alone
+#'   when the vocabulary is \code{NULL}, \code{NA} or empty.
+#' @keywords internal
+#' @export
+format_concept_code <- function(concept_code, vocabulary_id = NULL) {
+  if (is.null(vocabulary_id)) vocabulary_id <- NA_character_
+  ifelse(is.na(vocabulary_id) | !nzchar(vocabulary_id),
+         as.character(concept_code),
+         paste(vocabulary_id, concept_code))
+}

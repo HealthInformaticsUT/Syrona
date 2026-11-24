@@ -591,7 +591,7 @@ function(input, output, session) {
       div(class = "concept-card",
         tags$span(class = "concept-card-name", cinfo$concept_name),
         tags$span(class = "concept-card-code",
-          paste0("SNOMED ", cinfo$concept_code)),
+          format_concept_code(cinfo$concept_code, cinfo$vocabulary_id)),
         icd_row
       ),
       div(class = "detail-header",
