@@ -39,10 +39,14 @@ library(shinycssloaders)
 # implementation has the same semantics.
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
-# Mode detection: if syrona is attached, use its exported helpers. Otherwise
-# we are running flat-shiny on a server without the package installed, and
-# need to source the R/ helpers from the app folder directly.
-if (exists("load_syrona_theme", mode = "function")) {
+# Mode detection: if the syrona package is loaded (library(syrona) or
+# syrona::run_app()), copy its exported helpers here, because a loaded but not
+# attached package is not on the search path. Otherwise we are running
+# flat-shiny on a server without the package installed, and need to source
+# the R/ helpers from the app folder directly.
+if (isNamespaceLoaded("syrona")) {
+  list2env(mget(getNamespaceExports("syrona"), envir = asNamespace("syrona")),
+           envir = environment())
   load_syrona_theme()
 } else {
   for (helper in c("constants.R", "config.R", "extract.R", "compare.R",

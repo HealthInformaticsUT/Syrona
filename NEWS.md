@@ -21,6 +21,7 @@
 * A dataset with only women can be compared.
 * Temporary tables cannot replace a table of yours with the same name.
 * The dashboard's packages are installed with Syrona.
+* `run_app()` opens the folder set with `options(syrona.data_dir = )` when no `data_dir` is given, and works as `syrona::run_app()` without `library(syrona)`. When the dashboard closes, the global environment is as it was before.
 
 # syrona 0.2.1
 

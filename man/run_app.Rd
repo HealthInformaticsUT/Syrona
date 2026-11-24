@@ -4,11 +4,18 @@
 \alias{run_app}
 \title{Run the Syrona dashboard}
 \usage{
-run_app(data_dir = getwd(), port = NULL, launch.browser = TRUE, ...)
+run_app(
+  data_dir = getOption("syrona.data_dir", getwd()),
+  port = NULL,
+  launch.browser = TRUE,
+  ...
+)
 }
 \arguments{
 \item{data_dir}{Path to the directory containing \code{data/sources/} and
-\code{data/comparisons/}. Defaults to the current working directory.}
+\code{data/comparisons/}. Defaults to \code{getOption("syrona.data_dir")},
+the folder used by \code{\link{extract_all}} and \code{\link{compare_all}},
+and to the current working directory when that option is not set.}
 
 \item{port}{Port to run the app on (default: auto-select).}
 
@@ -25,6 +32,11 @@ Launches the Shiny dashboard for exploring prevalence comparisons.
 The app reads \code{data/sources/} and \code{data/comparisons/} under
 \code{data_dir}: the same folder you set with
 \code{options(syrona.data_dir = )} when extracting and comparing.
+}
+\details{
+The dashboard runs global.R in the global environment, as every Shiny app
+folder does. When the dashboard closes, the global environment is put back
+as it was before \code{run_app()}.
 }
 \examples{
 # Copy the bundled demo, generate the comparison, then launch the dashboard.
