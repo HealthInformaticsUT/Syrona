@@ -51,7 +51,7 @@ syrona_connect <- function(db_path,
                            cdm_schema = "main",
                            write_schema = NULL,
                            read_only = TRUE) {
-  rlang::check_installed("duckdb", reason = "to connect to DuckDB databases")
+  rlang::check_installed("duckdb", version = "0.9.0", reason = "to connect to DuckDB databases")
   if (!is.null(write_schema) && isTRUE(read_only)) {
     cli::cli_abort(c(
       "A {.arg write_schema} needs a writable file.",
